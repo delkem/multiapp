@@ -96,7 +96,7 @@ class LoadingScreenImpl extends React.PureComponent<StateProps & JSSProps, {}> {
         <div className={classes.container2}>
           <div className={classes.salutations}>
             <p>
-              Your Station will be ready soon...
+              Your MultiApp will be ready soon...
             </p>
           </div>
           <div className={classes.announcement} dangerouslySetInnerHTML={{ __html: announcementHTML }}/>

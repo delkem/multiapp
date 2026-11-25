@@ -13,9 +13,9 @@ export const checkSqliteBackend = async () => {
     const unknownSet = executedSet.subtract(allSet);
     if (unknownSet.size > 0) {
       // This means that the state we are trying to read is more up to date (or incompatible)
-      // than the version of Station. This is an error !
+      // than the version of MultiApp. This is an error !
       throw new Error(`
-The saved Station state is not compatible with the current Station version.
+The saved MultiApp state is not compatible with the current MultiApp version.
 UnknownSets: ${unknownSet.join(', ')}
         `);
     }

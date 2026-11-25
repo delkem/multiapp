@@ -167,7 +167,7 @@ const setupSingleInstance = (): boolean => {
   if (!readLaunchSettings().singleInstance) return true;
   if (app.requestSingleInstanceLock()) return true;
 
-  log.info('Station is already running, focusing the existing instance');
+  log.info('MultiApp is already running, focusing the existing instance');
   // `exit` rather than `quit`: the electron-app service defers `before-quit`
   app.exit(0);
   return false;

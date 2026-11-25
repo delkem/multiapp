@@ -1,8 +1,8 @@
 {
   "name": "station-desktop-app",
-  "productName": "Station",
+  "productName": "MultiApp",
   "version": "4.0.7",
-  "description": "Station",
+  "description": "MultiApp",
   "homepage": "https://getstation.com",
   "author": {
     "name": "Joël Charles",

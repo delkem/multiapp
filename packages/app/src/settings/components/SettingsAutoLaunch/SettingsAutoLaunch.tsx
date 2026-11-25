@@ -64,7 +64,7 @@ class SettingsAutoLaunch extends React.Component<Props, {}> {
             onChange={handleSwitcherChange}
           />
           <div className={classes!.label}>
-            Launch Station on login
+            Launch MultiApp on login
           </div>
         </div>
       </div>

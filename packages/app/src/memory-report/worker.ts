@@ -16,7 +16,7 @@ const hostOf = (url: string) => {
   }
 };
 
-/** Writes the memory used by each app (and by Station itself) to the log file. */
+/** Writes the memory used by each app (and by MultiApp itself) to the log file. */
 export async function logMemoryUsage(getState: () => StationState, manifestProvider: IManifestProvider) {
   const snapshot = await services.extendedAppMetrics.getMemorySnapshot();
   const state = getState();
@@ -46,7 +46,7 @@ export async function logMemoryUsage(getState: () => StationState, manifestProvi
       const label = `Other page: ${hostOf(wc.url)}`;
       return { key: label, label };
     }
-    return { key: 'station-ui', label: 'Station windows' };
+    return { key: 'station-ui', label: 'MultiApp windows' };
   });
 
   log.info(`\n${report.text}`);

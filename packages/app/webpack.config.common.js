@@ -120,11 +120,13 @@ const mutateWebpackConfig = config => {
   if (config.mode === 'production') {
     config.plugins.push(
       new webpack.DefinePlugin({
+        // trim: a secret pasted with a trailing newline makes Google reject the
+        // client as "not found" (401 invalid_client)
         'process.env.GOOGLE_CLIENT_ID': JSON.stringify(
-          process.env.GOOGLE_CLIENT_ID
+          process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_ID.trim()
         ),
         'process.env.GOOGLE_CLIENT_SECRET': JSON.stringify(
-          process.env.GOOGLE_CLIENT_SECRET
+          process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_CLIENT_SECRET.trim()
         )
       })
     );

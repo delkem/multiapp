@@ -52,6 +52,10 @@ The app uses it to read your name and email after sign-in.
 3. Click **New repository secret** again and add:
    - Name `GOOGLE_CLIENT_SECRET`, value: your Client secret
 
+Paste each value exactly, with no space or line break before or after it. (Builds now strip
+them anyway, but a stray line break made Google reject the key as "The OAuth client was
+not found" in 4.0.8.)
+
 Don't paste the ID or secret into chats, issues or files in the repo. GitHub secrets are
 the only place they need to go.
 

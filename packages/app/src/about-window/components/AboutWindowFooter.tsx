@@ -40,12 +40,12 @@ export default class AboutWindowFooter extends React.PureComponent<Props, {}> {
         <p>2019 - { new Date().getFullYear() }</p>
         <a
           className={classes!.link}
-          href="https://medium.com/getstation/your-way-of-working-belongs-to-the-stone-age-9ff64782f40"
+          href="https://github.com/delkem/multiapp"
           target="_blank"
         >
-          About Station
+          About MultiApp
         </a>
-        <a className={classes!.link} href="https://github.com/getstation/desktop-app" target="_blank">
+        <a className={classes!.link} href="https://github.com/delkem/multiapp/issues" target="_blank">
           Support
         </a>
       </footer>

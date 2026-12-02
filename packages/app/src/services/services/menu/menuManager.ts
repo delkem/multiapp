@@ -6,11 +6,11 @@ import { isDarwin } from '../../../utils/process';
 import { serializedKeyboardEvent } from './helpers';
 
 const openFaq = () => {
-  shell.openExternal('https://github.com/getstation/desktop-app/wiki/FAQ');
+  shell.openExternal('https://github.com/delkem/multiapp#readme');
 };
 
 const openPrivacyPolicies = () => {
-  shell.openExternal('https://github.com/getstation/desktop-app/wiki/FAQ#-data--privacy');
+  shell.openExternal('https://github.com/delkem/multiapp#readme');
 };
 
 export class BrowserXMenuManager extends EventEmitter {

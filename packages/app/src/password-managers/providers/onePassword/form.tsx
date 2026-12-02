@@ -148,7 +148,7 @@ export default class OnePasswordForm extends React.PureComponent<Props & Overrid
         <div className={classes!.onboard}>
           👉
           <a
-            href="http://faq.getstation.com/login-and-passwords/how-to-use-1password-integration"
+            href="https://github.com/delkem/multiapp#readme"
             target="_blank"
           >
             Detailed instructions on 1Password

@@ -264,13 +264,13 @@ export class BrowserXAppWorker {
         this.dispatch(toggleKbdShortcuts());
         break;
       case 'show-community':
-        this.dispatch(dispatchUrl('https://github.com/getstation/desktop-app/issues'));
+        this.dispatch(dispatchUrl('https://github.com/delkem/multiapp/issues'));
         break;
       case 'show-release-notes':
         this.dispatch(setReleaseNotesSubdockVisibility(true));
         break;
       case 'station-features':
-        this.dispatch(dispatchUrl('https://github.com/getstation/desktop-app'));
+        this.dispatch(dispatchUrl('https://github.com/delkem/multiapp'));
         break;
       case 'reset-current-application':
         this.dispatch(updateUI('confirmResetApplicationModal', 'isVisible', getFocus(this.getState())));

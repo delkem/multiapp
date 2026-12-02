@@ -1,9 +1,9 @@
 {
   "name": "station-project",
   "private": true,
-  "productName": "Station",
-  "version": "4.0.7",
-  "description": "Station",
+  "productName": "MultiApp",
+  "version": "4.0.9",
+  "description": "MultiApp",
   "homepage": "https://github.com/getstation/desktop-app",
   "author": {
     "name": "Joël Charles",

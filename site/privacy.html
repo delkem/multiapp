@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MultiApp Privacy Policy</title>
+  <meta name="description" content="How MultiApp handles your data, including the information it receives when you sign in with Google.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./">MultiApp</a>
+  <nav>
+    <a href="./">Home</a>
+    <a href="privacy.html" aria-current="page">Privacy</a>
+    <a href="terms.html">Terms</a>
+    <a href="https://github.com/delkem/multiapp">GitHub</a>
+  </nav>
+</header>
+<main>
+  <h1>Privacy policy</h1>
+  <p class="updated">Last updated: December 2, 2026</p>
+
+  <p>MultiApp is a free, open-source desktop application. This policy explains what information MultiApp handles and where it goes. In short: <strong>MultiApp has no servers of its own and does not collect, sell or share your data.</strong> Everything it stores stays on your computer, unless you turn on the optional settings sync described below.</p>
+
+  <h2>Information stored on your computer</h2>
+  <p>MultiApp saves the following on your own computer only, in its application data folder:</p>
+  <ul>
+    <li>The apps you've added, your tabs, favorites and settings.</li>
+    <li>The cookies and sign-in sessions of the web apps you use inside MultiApp, the same way a web browser does.</li>
+    <li>The details of Google accounts you add (see below).</li>
+  </ul>
+  <p>The developer of MultiApp cannot see any of this. Uninstalling MultiApp and deleting its data folder removes it.</p>
+
+  <h2>Signing in with Google</h2>
+  <p>When you add a Google account through MultiApp's "Sign in with Google" step, MultiApp asks Google for these permissions only:</p>
+  <ul>
+    <li><code>userinfo.email</code>: your email address</li>
+    <li><code>userinfo.profile</code>: your name and profile picture</li>
+  </ul>
+  <p>MultiApp uses this information only to show which account is which inside the app, for example to label a Gmail or Calendar tab with the right account. The sign-in tokens Google returns are stored on your computer and are not used to access any other Google data.</p>
+  <p>MultiApp does <strong>not</strong> use Google sign-in to read your email, files, calendar or any other Google data. It does not send your Google information to the developer or to anyone else, does not use it for advertising, and does not use it to train AI models.</p>
+  <p>MultiApp's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+  <p>You can remove MultiApp's access at any time from your Google Account at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, and you can remove an account from MultiApp in its settings.</p>
+
+  <h2>Web apps you use inside MultiApp</h2>
+  <p>Gmail, Slack and the other web apps you open in MultiApp are run by their own companies. When you use them, you share information directly with those companies, under their own privacy policies, just as you would in a web browser. MultiApp does not collect what you do in them.</p>
+
+  <h2>Connections MultiApp makes on its own</h2>
+  <ul>
+    <li><strong>Update checks.</strong> MultiApp checks GitHub for new versions and downloads updates from GitHub.</li>
+    <li><strong>Time-of-day theme.</strong> To tint its theme by sunrise and sunset, MultiApp looks up your public IP address and the approximate location it maps to (city level) using public lookup services. The result is used on your computer only and is not saved or sent to the developer.</li>
+    <li><strong>Settings sync (optional).</strong> If you turn on settings sync, MultiApp writes a copy of your settings to a folder you choose, such as a Dropbox or OneDrive folder. The copy includes the names and email addresses of accounts you've added, but never sign-in tokens, passwords or website cookies. It goes wherever that folder syncs to.</li>
+  </ul>
+
+  <h2>Analytics and tracking</h2>
+  <p>MultiApp contains no analytics, advertising or tracking. Error logs are written to a file on your computer and are only shared if you choose to attach them to a bug report.</p>
+
+  <h2>Children</h2>
+  <p>MultiApp is not directed at children under 13 and does not knowingly collect information from them.</p>
+
+  <h2>Changes to this policy</h2>
+  <p>If this policy changes, the new version will be posted on this page with a new "Last updated" date. The full history of changes is public in the <a href="https://github.com/delkem/multiapp">MultiApp repository</a>.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy can be sent through the <a href="https://github.com/delkem/multiapp/issues">GitHub issues page</a>, or to the support email shown on MultiApp's Google sign-in screen.</p>
+</main>
+<footer>
+  MultiApp is free, open-source software released under the Apache License 2.0.
+  · <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a>
+  · <a href="https://github.com/delkem/multiapp/issues">Contact</a>
+</footer>
+</body>
+</html>

@@ -27,7 +27,7 @@ The app uses it to read your name and email after sign-in.
 
 1. Left menu → **APIs & Services → OAuth consent screen**, then **Get started**.
 2. Fill in:
-   - App name: `multiapp`
+   - App name: `MultiApp`
    - Support email: yours
    - Audience: **External**
    - Contact email: yours
@@ -52,6 +52,10 @@ The app uses it to read your name and email after sign-in.
 3. Click **New repository secret** again and add:
    - Name `GOOGLE_CLIENT_SECRET`, value: your Client secret
 
+Paste each value exactly, with no space or line break before or after it. (Builds now strip
+them anyway, but a stray line break made Google reject the key as "The OAuth client was
+not found" in 4.0.8.)
+
 Don't paste the ID or secret into chats, issues or files in the repo. GitHub secrets are
 the only place they need to go.
 
@@ -70,3 +74,56 @@ a new Google account through the app's sign-in step won't work in those builds.
 - The ID and secret are injected at build time by `packages/app/webpack.config.common.js`
   from the `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` environment variables, which the
   release workflows (`.github/workflows/release*.yml`) read from the repo secrets.
+
+## Getting your app name shown on the sign-in screen (branding verification)
+
+Google only shows your app name on the consent screen after it verifies your branding,
+and it only accepts a home page, privacy policy and terms page on a website you have
+proven you own. `github.com` and `google.com` (including Google Docs links) can't be
+used, because you can't prove ownership of them.
+
+MultiApp's website lives in the `site/` folder of this repo and is published with
+GitHub Pages to <https://delkem.github.io/multiapp/>.
+
+### 1. Turn on GitHub Pages (once)
+
+1. Go to <https://github.com/delkem/multiapp/settings/pages>.
+2. Under **Build and deployment → Source**, choose **GitHub Actions**.
+3. The **Website** workflow (`.github/workflows/pages.yml`) publishes the site whenever
+   `site/` changes on `main`. To publish right away, open the **Actions** tab, pick
+   **Website**, and click **Run workflow**.
+
+### 2. Prove you own the site in Google Search Console
+
+1. Go to <https://search.google.com/search-console> and add a property.
+2. Choose **URL prefix** and enter `https://delkem.github.io/multiapp/`.
+3. Choose the **HTML file** method and download the file (named like `google1234abcd.html`).
+4. Add that file to the `site/` folder, unchanged, and merge it to `main`.
+5. Once the Website workflow has finished, click **Verify** in Search Console.
+
+### 3. Update Branding in Google Cloud
+
+In Google Cloud Console → **Google Auth Platform → Branding**:
+
+| Field | Value |
+|---|---|
+| App name | `MultiApp` |
+| Application home page | `https://delkem.github.io/multiapp/` |
+| Application privacy policy link | `https://delkem.github.io/multiapp/privacy.html` |
+| Application terms of service link | `https://delkem.github.io/multiapp/terms.html` |
+| Authorized domains | `delkem.github.io` only (remove `github.com` and `google.com`) |
+
+Don't upload a logo: a logo makes Google require a full app review.
+
+Save, then click **View issues → I have fixed the issues → Proceed**. Google can take a
+few days to re-check.
+
+### 4. Check the audience
+
+Under **Audience**, the publishing status should be **In production**. In "Testing",
+only listed test users can sign in and sign-ins expire after 7 days.
+
+> Note: Google's acceptance of `github.io` addresses for branding verification varies.
+> If verification is refused because the domain isn't yours, the dependable fix is a
+> custom domain (for example `multiapp.app`) pointed at GitHub Pages and verified in
+> Search Console as a **Domain** property.

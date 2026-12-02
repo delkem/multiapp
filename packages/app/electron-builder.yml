@@ -18,7 +18,7 @@ directories:
   output: '../../release'
 
 protocols:
-  name: Station
+  name: MultiApp
   schemes:
   - station
 

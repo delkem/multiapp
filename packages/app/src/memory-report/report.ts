@@ -33,7 +33,7 @@ export interface MemoryReport {
 
 const systemLabel = (p: ProcessMemory) => {
   switch (p.type) {
-    case 'Browser': return 'Station main process';
+    case 'Browser': return 'MultiApp main process';
     case 'GPU': return 'GPU process';
     case 'Utility': return `Utility: ${p.name || 'unknown'}`;
     // a renderer that hosts no open page: service workers, spare/preloading renderers

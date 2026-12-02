@@ -73,7 +73,7 @@ const DockTotalView = injectSheet(totalStyles)(({ classes, totalKB, onClick }: T
   if (typeof totalKB !== 'number') return null;
   const [value, unit] = formatMemory(totalKB).split(' ');
   return (
-    <Tooltip placement="right" tooltip={`Station is using ${formatMemory(totalKB)} of memory. Click to open the Process Manager.`}>
+    <Tooltip placement="right" tooltip={`MultiApp is using ${formatMemory(totalKB)} of memory. Click to open the Process Manager.`}>
       <div className={classes!.container} onClick={onClick}>
         <span className={classes!.value}>{value}</span>
         <span className={classes!.unit}>{unit}</span>

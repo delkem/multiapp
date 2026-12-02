@@ -1,4 +1,4 @@
-# Station Desktop Application
+# MultiApp Desktop Application
 
 ## Table of Contents
 - [Installation](#installation)

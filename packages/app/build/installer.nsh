@@ -4,7 +4,7 @@
   ${GetOptions} $R0 "--update" $R1
   ${If} ${Errors}
 
-    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Delete also user data and settings for Station?" IDNO skip
+    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Delete also user data and settings for MultiApp?" IDNO skip
     RMDir /r "$APPDATA\Station"
     RMDir /r "$APPDATA\Stationv2"
 

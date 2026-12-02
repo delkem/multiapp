@@ -14,7 +14,7 @@ const wc = (webContentsId: number, sessionKey: string, pids: number[], type = 'w
 
 // webContents id -> owner
 const owners: Record<number, Owner> = {
-  1: { key: 'station-ui', label: 'Station windows' },
+  1: { key: 'station-ui', label: 'MultiApp windows' },
   10: { key: 'app:gmail-work', label: 'Gmail (work)' },
   11: { key: 'app:gmail-work', label: 'Gmail (work)' }, // second tab of the same app
   20: { key: 'app:calendar', label: 'Calendar' },
@@ -83,11 +83,11 @@ describe('memory usage report', () => {
   });
 
   it('labels processes that host no app page', () => {
-    expect(rowFor(report, 'Station main process').pids).toEqual([100]);
+    expect(rowFor(report, 'MultiApp main process').pids).toEqual([100]);
     expect(rowFor(report, 'GPU process').pids).toEqual([101]);
     expect(rowFor(report, 'Utility: Network Service').pids).toEqual([102]);
     expect(rowFor(report, 'Renderers with no open page (service workers, spare)').pids).toEqual([600]);
-    expect(rowFor(report, 'Station windows').pids).toEqual([200]);
+    expect(rowFor(report, 'MultiApp windows').pids).toEqual([200]);
   });
 
   it('counts every process exactly once', () => {
@@ -100,7 +100,7 @@ describe('memory usage report', () => {
   it('lists apps before system processes, largest first', () => {
     const labels = report.rows.map(r => r.label);
     expect(labels.slice(0, 2)).toEqual(['Gmail (work)', 'Calendar']);
-    expect(labels.indexOf('Station main process')).toBeGreaterThan(labels.indexOf('Shared by Notion, Slack'));
+    expect(labels.indexOf('MultiApp main process')).toBeGreaterThan(labels.indexOf('Shared by Notion, Slack'));
   });
 
   it('shows n/a for private memory where the OS does not report it', () => {

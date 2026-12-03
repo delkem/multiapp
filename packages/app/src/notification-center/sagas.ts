@@ -24,7 +24,7 @@ import { getProvider } from '../plugins';
 import DeprecatedSDKProvider from '../plugins/SDKProvider';
 import { observer } from '../services/lib/helpers';
 import { NewNotificationProps } from '../services/services/tab-webcontents/interface';
-import { ATTACH_WEBCONTENTS_TO_TAB } from '../tab-webcontents/duck';
+import { NEW_WEBCONTENTS_ATTACHED_TO_TAB } from '../tab-webcontents/duck';
 import { getWebcontentsIdForTabId } from '../tab-webcontents/selectors';
 import { getTabApplicationId } from '../tabs/get';
 import { getTabById } from '../tabs/selectors';
@@ -293,7 +293,10 @@ function* toggleAppNotifications({ applicationId }: { applicationId: string }): 
 
 export default function* main(): SagaIterator {
   yield all([
-    takeEveryWitness(ATTACH_WEBCONTENTS_TO_TAB, interceptNotificationEventsFromWebContents),
+    // ATTACH_WEBCONTENTS_TO_TAB fires on every `dom-ready` of the webview (each page load,
+    // reload or redirect), which used to stack one more notification observer each time,
+    // so a single web notification popped up once per page load. Subscribe once per webContents.
+    takeEveryWitness(NEW_WEBCONTENTS_ATTACHED_TO_TAB, interceptNotificationEventsFromWebContents),
     takeLatestWitness(SET_SNOOZE_DURATION, sagaSnooze),
     takeLatestWitness(RESET_SNOOZE_DURATION, sagaResetSnooze),
     takeEveryWithAck(NEW_NOTIFICATION, sagaNewNotification),

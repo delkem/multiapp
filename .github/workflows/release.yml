@@ -83,3 +83,30 @@ jobs:
         run: yarn workspace station-desktop-app exec install-electron
       - name: Build and Release
         run: yarn release
+  # electron-builder uploads each platform's installers to a *draft* release. Once every
+  # build above has succeeded, publish that draft so the download page and auto-update
+  # (which only see published releases) pick it up. If any build fails, the draft stays
+  # unpublished and nobody gets a half-uploaded release.
+  Publish:
+    needs: [Linux, Windows]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@master
+      - name: Publish the draft release
+        run: |
+          VERSION=$(node -p "require('./packages/app/package.json').version")
+          TAG="v$VERSION"
+          RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.draft and .tag_name == \"$TAG\") | .id" | head -n 1)
+          if [ -z "$RELEASE_ID" ]; then
+            echo "::error::No draft release found for $TAG. Was it already published, or did the builds not upload?"
+            exit 1
+          fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -f tag_name="$TAG" \
+            -f target_commitish="$GITHUB_SHA" \
+            -F draft=false \
+            -f make_latest=true \
+            --jq '"Published " + .tag_name + ": " + .html_url'

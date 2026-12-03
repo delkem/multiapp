@@ -93,13 +93,29 @@ GitHub Pages to <https://delkem.github.io/multiapp/>.
    `site/` changes on `main`. To publish right away, open the **Actions** tab, pick
    **Website**, and click **Run workflow**.
 
-### 2. Prove you own the site in Google Search Console
+### 2. Prove you own `delkem.github.io` in Google Search Console
 
-1. Go to <https://search.google.com/search-console> and add a property.
-2. Choose **URL prefix** and enter `https://delkem.github.io/multiapp/`.
-3. Choose the **HTML file** method and download the file (named like `google1234abcd.html`).
-4. Add that file to the `site/` folder, unchanged, and merge it to `main`.
-5. Once the Website workflow has finished, click **Verify** in Search Console.
+Google's branding check asks whether you own the whole site, `https://delkem.github.io/`,
+not just the `/multiapp/` folder. Verifying `https://delkem.github.io/multiapp/` alone is
+**not** enough: Google answers "The website of your home page URL ... is not registered to
+you". To verify the whole site, the verification file has to be served from its root,
+which on GitHub Pages means a separate repo named after the site.
+
+1. Create a **public** repo named exactly `delkem.github.io`
+   (<https://github.com/new>, tick "Add a README" so it isn't empty).
+2. In that repo, go to **Settings → Pages** and set **Source** to **Deploy from a branch**,
+   branch `main`, folder `/ (root)`.
+3. Go to <https://search.google.com/search-console>, add a property, choose **URL prefix**
+   and enter `https://delkem.github.io/` (nothing after the slash).
+4. Choose the **HTML file** method and download the file (named like `google1234abcd.html`).
+5. Upload that file, unchanged, to the root of the `delkem.github.io` repo
+   (**Add file → Upload files**) and commit.
+6. After a minute or two, check that `https://delkem.github.io/<file name>` loads, then
+   click **Verify** in Search Console.
+
+MultiApp's own pages stay in this repo's `site/` folder and keep their
+`https://delkem.github.io/multiapp/...` addresses. The `delkem.github.io` repo only holds
+the verification file (and a README).
 
 ### 3. Update Branding in Google Cloud
 
@@ -115,8 +131,13 @@ In Google Cloud Console → **Google Auth Platform → Branding**:
 
 Don't upload a logo: a logo makes Google require a full app review.
 
-Save, then click **View issues → I have fixed the issues → Proceed**. Google can take a
-few days to re-check.
+Save, then **wait 24 hours after verifying in Search Console** before re-submitting.
+Google checks ownership against its own records, which take about a day to update; a
+re-submission sent sooner fails with "is not registered to you" even when everything is
+set up correctly.
+
+After 24 hours, click **View issues → I have fixed the issues → Proceed**. Google can take
+a few more days to re-check.
 
 ### 4. Check the audience
 

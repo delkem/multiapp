@@ -15,6 +15,7 @@ interface IStateProps {
   themeColor: string,
   visibility: Visibility,
   apiResponse: ApiResponse,
+  errorMessage?: string,
   installApplicationAfterAdd: () => void,
 }
 
@@ -34,6 +35,7 @@ export default class Confirmation extends React.PureComponent<ConfirmationProps,
       logoURL,
       visibility,
       apiResponse,
+      errorMessage,
       onCancel,
       installApplicationAfterAdd,
     } = this.props;
@@ -41,7 +43,7 @@ export default class Confirmation extends React.PureComponent<ConfirmationProps,
     if (apiResponse === ApiResponse.Error) {
       return (
         <div className={classes!.stepContainer}>
-          <AppRequestError />
+          <AppRequestError message={errorMessage} />
           <AppRequestStepsButtons
             isOnContinueBtn={false}
             onCancelBtnText={'Go to App Store'}
@@ -67,6 +69,21 @@ export default class Confirmation extends React.PureComponent<ConfirmationProps,
             onCancelBtnText={'Go to App Store'}
             onCancel={onCancel}
           />
+        </div>
+      );
+    }
+
+    // Only claim success once the app is saved: until then, "Install now" has nothing to install
+    if (apiResponse !== ApiResponse.Done) {
+      return (
+        <div className={classes!.stepContainer}>
+          <div className={classes!.stepContent}>
+            <div className={classes!.imageUploadedBg}>
+              <img src={logoURL} className={classes!.imageUploaded} />
+            </div>
+            <h4 className={classes!.appName}>{name}</h4>
+            <div className={classes!.text}>Adding your app to your app store…</div>
+          </div>
         </div>
       );
     }

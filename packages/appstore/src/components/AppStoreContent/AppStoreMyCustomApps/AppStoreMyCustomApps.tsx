@@ -100,6 +100,10 @@ class AppStoreMyCustomApps extends React.PureComponent<Props, AppStoreMyCustomAp
       },
     });
 
+    if (isShouldRefetchCustomApps) {
+      this.props.refetchCustomApps();
+    }
+
     scrollToTop();
   }
 

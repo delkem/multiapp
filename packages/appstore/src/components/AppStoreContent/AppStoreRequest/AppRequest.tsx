@@ -14,7 +14,7 @@ import {
   submitAppRequest,
   Visibility,
 } from '@src/app-request/duck';
-import { getApiResponse, getApplicationCreated } from '@src/app-request/selectors';
+import { getApiResponse, getApplicationCreated, getErrorMessage } from '@src/app-request/selectors';
 import { ApplicationsAvailable } from '@src/graphql/queries';
 import { State } from '@src/state';
 import withCustomAppRequestMode, { WithCustomAppRequestModeStatus } from '@src/HOC/withCustomAppRequestMode';
@@ -23,7 +23,7 @@ import AppStorePageCategoryTitle
   from '@src/components/AppStoreContent/AppStorePageCategoryTitle/AppStorePageCategoryTitle';
 import { CSSTransition, TransitionGroup } from 'react-transition-group';
 import { isValidColor } from '@src/shared/validators/color-validator';
-import { isValidUrl } from '@src/shared/validators/url-validator';
+import { isValidLogoUrl, isValidUrl } from '@src/shared/validators/url-validator';
 import { appDataValidator } from '@src/shared/validators/app-data-validator';
 
 import ComponentSteps from './AppRequestSteps/steps';
@@ -52,7 +52,7 @@ interface IState {
 
 interface IOwnProps {
   classes?: AppRequestClasses,
-  onAddApplication: (applicationId: string, manifestURL: string) => void,
+  onAddApplication: (applicationId: string, manifestURL: string) => unknown,
   btnSize: number,
   exitFlow: (isShouldRefetchCustomApps: boolean, appName?: string) => void,
 }
@@ -60,6 +60,7 @@ interface IOwnProps {
 interface IStateProps {
   apiResponse?: ApiResponse,
   applicationCreated?: ApplicationCreated,
+  errorMessage?: string,
 }
 
 interface IDispatchProps {
@@ -184,7 +185,7 @@ class AppRequestImpl extends React.Component<Props, IState> {
 
   handleChangeLogoURL = (logoURL: string) => {
     const { errorLogoURL } = this.state;
-    const error = errorLogoURL && isValidUrl(logoURL) ? '' : errorLogoURL;
+    const error = errorLogoURL && isValidLogoUrl(logoURL) ? '' : errorLogoURL;
 
     this.setState({
       ...this.state,
@@ -270,9 +271,16 @@ class AppRequestImpl extends React.Component<Props, IState> {
 
   handleInstallApplicationAfterAdd() {
     const { onAddApplication, applicationCreated } = this.props;
-    this.props.exitFlow(true);
-    onAddApplication(applicationCreated!.id, applicationCreated!.bxAppManifestURL);
-    location.reload();
+    if (!applicationCreated) return;
+
+    // Reload the store (to list the new app everywhere) only once the install request has
+    // been handed over: reloading right away could drop it.
+    Promise.resolve(onAddApplication(applicationCreated.id, applicationCreated.bxAppManifestURL))
+      .catch(e => console.error(e))
+      .then(() => {
+        this.props.exitFlow(true);
+        location.reload();
+      });
   }
 
   getCurrentStep = () => {
@@ -363,6 +371,7 @@ class AppRequestImpl extends React.Component<Props, IState> {
               visibility={visibility!}
               onCancel={() => this.props.exitFlow(true, name)}
               apiResponse={apiResponse!}
+              errorMessage={this.props.errorMessage}
               installApplicationAfterAdd={this.handleInstallApplicationAfterAdd}
             />
           </CSSTransition>
@@ -393,6 +402,7 @@ const AppRequest = connect<IStateProps, IDispatchProps, IOwnProps>(
   (state: State) => ({
     apiResponse: getApiResponse(state),
     applicationCreated: getApplicationCreated(state),
+    errorMessage: getErrorMessage(state),
   }),
   (dispatch: Dispatch) => bindActionCreators(
     {

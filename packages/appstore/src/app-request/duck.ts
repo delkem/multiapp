@@ -40,11 +40,13 @@ export type ApplicationCreated = {
 export type AppRequest = {
   apiResponse?: ApiResponse,
   applicationCreated?: ApplicationCreated,
+  errorMessage?: string,
 };
 
 const defaultState: AppRequest = {
   apiResponse: undefined,
   applicationCreated: undefined,
+  errorMessage: undefined,
 };
 
 // Constants
@@ -60,7 +62,7 @@ export type APPLICATION_CREATED = typeof APPLICATION_CREATED;
 // Action Types
 export type SubmitAppRequestAction = Action<SUBMIT_APP_REQUEST, AppRequestData>;
 
-export type ApiResponseAction = Action<API_RESPONSE, { response: ApiResponse }>;
+export type ApiResponseAction = Action<API_RESPONSE, { response: ApiResponse, errorMessage?: string }>;
 
 export type ApplicationCreatedAction = Action<APPLICATION_CREATED, { applicationCreated: ApplicationCreated }>;
 
@@ -75,9 +77,10 @@ export const submitAppRequest = (request: AppRequestData): SubmitAppRequestActio
   ...request,
 });
 
-export const setApiResponse = (response: ApiResponse): ApiResponseAction => ({
+export const setApiResponse = (response: ApiResponse, errorMessage?: string): ApiResponseAction => ({
   type: API_RESPONSE,
   response,
+  errorMessage,
 });
 
 export const setApplicationCreated = (applicationCreated: ApplicationCreated): ApplicationCreatedAction => ({
@@ -89,11 +92,12 @@ export const setApplicationCreated = (applicationCreated: ApplicationCreated): A
 export default function reducer(state: AppRequest = defaultState, action: AppRequestActions) {
   switch (action.type) {
     case SUBMIT_APP_REQUEST: {
-      return state;
+      // forget the outcome of a previous request
+      return { ...state, applicationCreated: undefined, errorMessage: undefined };
     }
     case API_RESPONSE: {
-      const { response } = action;
-      return { ...state, apiResponse: response };
+      const { response, errorMessage } = action;
+      return { ...state, apiResponse: response, errorMessage };
     }
     case APPLICATION_CREATED: {
       const { applicationCreated } = action;

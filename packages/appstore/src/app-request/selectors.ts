@@ -5,3 +5,5 @@ export const getAppRequest = (state: State) => state.appRequest;
 export const getApiResponse = (state: State) => getAppRequest(state).apiResponse;
 
 export const getApplicationCreated = (state: State) => getAppRequest(state).applicationCreated;
+
+export const getErrorMessage = (state: State) => getAppRequest(state).errorMessage;

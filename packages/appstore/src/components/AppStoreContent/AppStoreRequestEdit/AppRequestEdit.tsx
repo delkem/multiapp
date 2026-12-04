@@ -15,7 +15,7 @@ import withSelectedCustomApp, { WithSelectedCustomAppProps } from '@src/HOC/with
 import { appDataValidator } from '@src/shared/validators/app-data-validator';
 import { isValidName } from '@src/shared/validators/name-validator';
 import { isValidColor } from '@src/shared/validators/color-validator';
-import { isValidUrl } from '@src/shared/validators/url-validator';
+import { isValidLogoUrl, isValidUrl } from '@src/shared/validators/url-validator';
 import { Visibility } from '@src/app-request/duck';
 import { AppDataValidationErrors } from '@src/shared/constants/constants';
 import { UPDATE_APPLICATION_FROM_RECIPE } from '@src/graphql/schemes/updateApplicationFromRecipe';
@@ -93,7 +93,7 @@ class AppRequestEdit extends React.PureComponent<Props, IState> {
   }
 
   handleChangeLogoURL = (logoURL: string) => {
-    const error = isValidUrl(logoURL) ? '' : AppDataValidationErrors.AppLogo;
+    const error = isValidLogoUrl(logoURL) ? '' : AppDataValidationErrors.AppLogo;
 
     this.setState({
       ...this.state,

@@ -25,10 +25,12 @@ function* handleAppRequest(request: SubmitAppRequestAction): SagaIterator {
 
     try {
       const { body } = yield call(window.bxApi.applications.requestPrivate, applicationRecipe);
-      yield put(setApiResponse(ApiResponse.Done));
+      // set the created app before `Done`: "Install now" needs it as soon as it shows
       yield put(setApplicationCreated({ id: body.id, bxAppManifestURL: body.bxAppManifestURL }));
+      yield put(setApiResponse(ApiResponse.Done));
     } catch (e) {
-      yield put(setApiResponse(ApiResponse.Error));
+      console.error(e);
+      yield put(setApiResponse(ApiResponse.Error, e && e.message));
     }
   }
 }

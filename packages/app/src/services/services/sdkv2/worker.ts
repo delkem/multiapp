@@ -200,6 +200,11 @@ const initPreloadListener = (sdkv2: SDKv2ServiceImpl) => {
         // renderer to renderer, relayed by the main process
         sendToWebContents(senderId, `bx-api-perform-response-${channel}`, result);
       })
-      .catch(handleError());
+      .catch((e: any) => {
+        handleError()(e);
+        // Always answer: the page waits for a response and would otherwise hang forever
+        const error = (e && e.message) || String(e) || 'Unknown error';
+        sendToWebContents(senderId, `bx-api-perform-response-${channel}`, { error });
+      });
   });
 };

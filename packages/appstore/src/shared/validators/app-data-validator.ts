@@ -1,6 +1,6 @@
 import { Visibility } from '@src/app-request/duck';
 import { isValidColor } from '@src/shared/validators/color-validator';
-import { isValidUrl } from '@src/shared/validators/url-validator';
+import { isValidLogoUrl, isValidUrl } from '@src/shared/validators/url-validator';
 import { AppDataValidationErrors } from '@src/shared/constants/constants';
 
 export function appDataValidator(themeColor: string, logoURL: string, signinURL: string, visibility?: Visibility) {
@@ -18,7 +18,7 @@ export function appDataValidator(themeColor: string, logoURL: string, signinURL:
       };
     }
 
-    if (!isValidUrl(logoURL)) {
+    if (!isValidLogoUrl(logoURL)) {
       return {
         ...errors,
         errorLogoURL: AppDataValidationErrors.AppLogo,

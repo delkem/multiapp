@@ -21,7 +21,7 @@ export interface AppStoreRenderAppsComponentProps {
   onAddApplication: (applicationId: string, manifestURL: string) => any,
 }
 
-type AppStoreMyCustomAppsProps = AppStoreRenderAppsComponentProps & WithCustomApplicationsProps ;
+type AppStoreMyCustomAppsProps = AppStoreRenderAppsComponentProps & Pick<WithCustomApplicationsProps, 'privateApps'>;
 
 @injectSheet(styles)
 

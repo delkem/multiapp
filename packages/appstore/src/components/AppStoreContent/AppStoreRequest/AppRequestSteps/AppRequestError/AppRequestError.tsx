@@ -27,8 +27,23 @@ const useStyles = createUseStyles({
   },
 });
 
-const AppRequestError = () => {
+type AppRequestErrorProps = {
+  /** Why the request failed, shown instead of the generic text */
+  message?: string,
+};
+
+const AppRequestError = ({ message }: AppRequestErrorProps) => {
   const classes = useStyles();
+
+  if (message) {
+    return (
+      <div className={classes.stepContent}>
+        <img className={classes.errorImage} src={astroAwkwardPath} />
+        <h4 className={classes.title}>Your app could not be added.</h4>
+        <div className={classes.text}>{message}</div>
+      </div>
+    );
+  }
 
   return (
     <div className={classes.stepContent}>

@@ -44,8 +44,8 @@ export const customAppsMode = {
 export enum AppDataValidationErrors {
   AppName = 'Enter an app name',
   AppColor = 'Missing or invalid icon color',
-  AppLogo = 'Missing or invalid logo url',
-  AppUrl = 'Missing or invalid signin url',
+  AppLogo = 'Missing or invalid logo URL (must start with http:// or https://)',
+  AppUrl = 'Missing or invalid sign-in URL (must start with http:// or https://)',
 }
 
 export const minAppNameLength = 2;

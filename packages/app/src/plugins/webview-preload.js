@@ -3,9 +3,14 @@
   const { sendToWebContentsWithSender } = require('../lib/ipc-send-to');
 
   const sendPerformToProxy = (channel, payload) => {
-    const p = new Promise(resolve => {
+    const p = new Promise((resolve, reject) => {
       ipcRenderer.once(`bx-api-perform-response-${channel}`, (_, result) => {
-        resolve(result);
+        // the worker answers `{ error }` when the action failed, see `services/sdkv2/worker.ts`
+        if (result && typeof result.error === 'string') {
+          reject(new Error(result.error));
+        } else {
+          resolve(result);
+        }
       });
     });
     setTimeout(() => {

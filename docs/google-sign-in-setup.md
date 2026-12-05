@@ -139,6 +139,24 @@ set up correctly.
 After 24 hours, click **View issues → I have fixed the issues → Proceed**. Google can take
 a few more days to re-check.
 
+Refreshing the Branding page does **not** re-run the check. The "Branding verification
+issues" panel shows the result of the *previous* attempt ("Issues found from the previous
+verification attempt") and keeps showing it until you re-submit with **I have fixed the
+issues → Proceed**.
+
+If a re-submission still fails with "is not registered to you":
+
+- In Search Console, make sure the property `https://delkem.github.io/` (with nothing after
+  the slash) is listed and that you are a **Verified owner** of it, not just a user.
+  `https://delkem.github.io/multiapp/` alone is not enough.
+- Make sure the Google account that verified it in Search Console is an **Owner** of the
+  Google Cloud project (**IAM & Admin → IAM**). Google matches ownership by account.
+- Don't delete `google….html` from the `delkem.github.io` repo: Google checks it again
+  from time to time, and you lose ownership if it's gone.
+- If all of that is right and it still fails, choose **I believe the issues found are
+  incorrect** to request a manual review, and say that `https://delkem.github.io/` is
+  verified in Search Console under the project owner's account.
+
 ### 4. Check the audience
 
 Under **Audience**, the publishing status should be **In production**. In "Testing",

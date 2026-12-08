@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as Immutable from 'immutable';
 import log from 'electron-log';
+import { readCustomApps, writeCustomApps } from '../../manifests/private';
 import { getDatabasePath } from '../database/database.prod';
 import { archivePendingImport, readPendingImport, writeConfig } from './files';
 import { LocalState, mergeSnapshotIntoLocal } from './snapshot';
@@ -41,13 +42,15 @@ export const applyPendingImport = async (backend: Record<string, any>) => {
     const backupPath = backupDatabase();
     log.info(`[settings-sync] applying settings from ${snapshot.exportedFrom} (${snapshot.exportedAt}), db backup: ${backupPath}`);
 
-    const local: LocalState = {};
+    const local: LocalState = { customApps: readCustomApps() };
     for (const key of SLICES) {
       (local as any)[key] = toPlain(await backend[key].get());
     }
 
     const merged = mergeSnapshotIntoLocal(local, snapshot.data);
 
+    // custom app definitions first: the imported apps refer to them
+    writeCustomApps(merged.customApps);
     for (const key of SLICES) {
       const value = Immutable.fromJS(merged[key]);
       const proxy = backend[key];

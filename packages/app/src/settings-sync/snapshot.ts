@@ -2,7 +2,8 @@
  * Settings sync: pure snapshot logic (no Electron / IO).
  *
  * A snapshot holds the user's *configuration* (apps, dock + dividers, favorites,
- * per-app settings, account emails, a few general preferences) so it can be moved
+ * per-app settings, account emails, a few general preferences, and the
+ * definitions of the custom apps in use) so it can be moved
  * between computers. It deliberately excludes:
  *  - OAuth access/refresh tokens and website logins (cookies): secrets, and cookies
  *    are encrypted per machine anyway
@@ -13,12 +14,18 @@
  * of the persisted redux slices).
  */
 import { createHash } from 'crypto';
+import { customAppIdFromManifestURL, generateCustomAppId, isCustomAppId } from '../../manifests/custom-app-ids';
+import { validatePrivateApplicationRequest } from '../../manifests/validate-private';
+import { BxAppManifest } from '../applications/manifest-provider/bxAppManifest';
 import { isDividerItem } from '../dock/dividers';
 
 export const SNAPSHOT_FORMAT = 1;
 export const SNAPSHOT_FILE_NAME = 'multiapp-settings.json';
 
 type Dict<T = any> = Record<string, T>;
+
+/** A custom app definition, as stored in `private-manifests.json` */
+export type CustomAppManifest = BxAppManifest & { id: number };
 
 export interface SnapshotData {
   applications: Dict,
@@ -30,6 +37,8 @@ export interface SnapshotData {
   userIdentities: Dict,
   app: Dict,
   onboardingDone: boolean,
+  /** definitions of the custom apps that `applications` use */
+  customApps: CustomAppManifest[],
 }
 
 export interface SettingsSnapshot {
@@ -55,6 +64,8 @@ export interface LocalState {
   onboarding?: Dict,
   nav?: Dict,
   subwindows?: string[],
+  /** not a redux slice: the custom app definitions of this computer */
+  customApps?: CustomAppManifest[],
 }
 
 const pick = (obj: Dict | undefined | null, keys: string[]): Dict => {
@@ -89,6 +100,41 @@ const PROFILE_FIELDS = ['displayName', 'email', 'imageURL'];
 /** General preferences that make sense on every computer */
 export const SYNCED_APP_FIELDS = ['hideMainMenu', 'minimizeToTray', 'promptDownload'];
 
+const CUSTOM_APP_FIELDS = ['id', 'name', 'scope', 'start_url', 'category', 'theme_color'];
+const CUSTOM_APP_ICON_FIELDS = ['src', 'platform'];
+
+const sanitizeCustomApp = (app: Dict): CustomAppManifest => ({
+  ...pick(app, CUSTOM_APP_FIELDS),
+  icons: (Array.isArray(app.icons) ? app.icons : []).map((icon: Dict) => pick(icon, CUSTOM_APP_ICON_FIELDS)),
+} as CustomAppManifest);
+
+/** A custom app read from a snapshot file (another computer) must be as safe as one made here */
+const isValidCustomApp = (app: any): boolean => {
+  if (!app || typeof app !== 'object' || !isCustomAppId(app.id) || typeof app.name !== 'string') return false;
+  if (!Array.isArray(app.icons) || !app.icons[0]) return false;
+  try {
+    validatePrivateApplicationRequest({
+      name: app.name,
+      themeColor: app.theme_color,
+      bxIconURL: app.icons[0].src,
+      startURL: app.start_url,
+      scope: app.scope,
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+/** First definition of each id, sorted by id (stable for hashing) */
+const uniqueCustomApps = (apps: CustomAppManifest[]): CustomAppManifest[] => {
+  const byId = new Map<number, CustomAppManifest>();
+  for (const app of apps) {
+    if (!byId.has(app.id)) byId.set(app.id, app);
+  }
+  return [...byId.values()].sort((a, b) => a.id - b.id);
+};
+
 const sanitizeIdentity = (identity: Dict) => {
   const out: Dict = pick(identity, ['identityId', 'provider', 'userId']);
   // leave `profileData` out entirely when absent: the identity persistence expects a value if the key exists
@@ -99,6 +145,9 @@ const sanitizeIdentity = (identity: Dict) => {
 export const buildSnapshotData = (state: LocalState): SnapshotData => {
   const applications = mapValues(state.applications, app => pick(app, APPLICATION_FIELDS));
   const appIds = new Set(Object.keys(applications));
+  const usedCustomAppIds = new Set(
+    Object.values(applications).map(app => customAppIdFromManifestURL(app.manifestURL)).filter(id => id !== null)
+  );
 
   return {
     applications,
@@ -116,6 +165,10 @@ export const buildSnapshotData = (state: LocalState): SnapshotData => {
     userIdentities: mapValues(state.userIdentities, sanitizeIdentity),
     app: pick(state.app, SYNCED_APP_FIELDS),
     onboardingDone: Boolean(state.onboarding && state.onboarding.done),
+    // only the custom apps in use: the other computer has no use for the rest
+    customApps: uniqueCustomApps(
+      (state.customApps || []).filter(app => app && usedCustomAppIds.has(app.id)).map(sanitizeCustomApp)
+    ),
   };
 };
 
@@ -150,6 +203,9 @@ export const hashSnapshotData = (data: SnapshotData): string => {
       email: identity.profileData ? identity.profileData.email : null,
     })),
     app: data.app,
+    // left out when empty, so the hash of a configuration without custom apps
+    // is the same as before custom apps were synced
+    customApps: data.customApps.length > 0 ? data.customApps : undefined,
   };
   return createHash('sha1').update(stableStringify(significant)).digest('hex');
 };
@@ -194,6 +250,9 @@ export const parseSnapshot = (text: string): SettingsSnapshot => {
     userIdentities: d.userIdentities || {},
     app: pick(d.app, SYNCED_APP_FIELDS),
     onboardingDone: Boolean(d.onboardingDone),
+    customApps: uniqueCustomApps(
+      (Array.isArray(d.customApps) ? d.customApps : []).filter(isValidCustomApp).map(sanitizeCustomApp)
+    ),
   };
   return {
     format: parsed.format,
@@ -206,6 +265,36 @@ export const parseSnapshot = (text: string): SettingsSnapshot => {
   };
 };
 
+/** Same definition, whatever the id */
+const sameCustomApp = (a: CustomAppManifest, b: CustomAppManifest) =>
+  stableStringify({ ...sanitizeCustomApp(a), id: null }) === stableStringify({ ...sanitizeCustomApp(b), id: null });
+
+/**
+ * Custom app definitions after an import: those of the snapshot, with their ids
+ * (the imported apps refer to them), plus this computer's other definitions so
+ * none is lost. A local definition whose id the snapshot gives to a different app
+ * (ids used to be sequential on each computer) is kept under a new id.
+ */
+export const mergeCustomApps = (
+  local: CustomAppManifest[],
+  incoming: CustomAppManifest[],
+  newId: (isTaken: (id: number) => boolean) => number = generateCustomAppId
+): CustomAppManifest[] => {
+  const result = [...incoming];
+  const taken = new Set([...incoming, ...local].map(app => app.id));
+  for (const app of local) {
+    if (!app || result.some(other => sameCustomApp(other, app))) continue;
+    if (incoming.some(other => other.id === app.id)) {
+      const id = newId(candidate => taken.has(candidate) || !isCustomAppId(candidate));
+      taken.add(id);
+      result.push({ ...app, id });
+    } else {
+      result.push(app);
+    }
+  }
+  return result;
+};
+
 /**
  * Merge an imported snapshot into this computer's state.
  * Returns the full new value for every slice that must be written.
@@ -215,6 +304,7 @@ export const parseSnapshot = (text: string): SettingsSnapshot => {
  *  - apps that already exist here keep their tabs (open tabs, active tab) and
  *    identities keep their local tokens
  *  - machine-specific values (download folder, auto launch, version) stay local
+ *  - custom app definitions are added (see `mergeCustomApps`)
  */
 export const mergeSnapshotIntoLocal = (local: LocalState, data: SnapshotData) => {
   const localApps = local.applications || {};
@@ -279,6 +369,7 @@ export const mergeSnapshotIntoLocal = (local: LocalState, data: SnapshotData) =>
     onboarding: { ...(local.onboarding || {}), done: Boolean((local.onboarding || {}).done || data.onboardingDone) },
     nav,
     subwindows: (local.subwindows || []).filter(tabId => Boolean(tabs[tabId])),
+    customApps: mergeCustomApps(local.customApps || [], data.customApps),
   };
 };
 

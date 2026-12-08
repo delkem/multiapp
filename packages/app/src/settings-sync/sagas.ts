@@ -5,6 +5,7 @@ import * as remote from '@electron/remote';
 import log from 'electron-log';
 import { SagaIterator } from 'redux-saga';
 import { all, call, delay, fork, put, select } from 'redux-saga/effects';
+import { readCustomApps } from '../../manifests/private';
 import services from '../services/servicesManager';
 import { REHYDRATION_COMPLETE } from '../store/duck';
 import { takeEveryWitness } from '../utils/sagas';
@@ -42,7 +43,7 @@ const formatTime = (iso?: string | null) => {
 
 function* getLocalState(): SagaIterator {
   const state = yield select();
-  const local: LocalState = {};
+  const local: LocalState = { customApps: readCustomApps() };
   for (const key of SYNCED_SLICES) {
     (local as any)[key] = toPlain(state.get(key));
   }

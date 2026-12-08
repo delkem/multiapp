@@ -1,5 +1,6 @@
 import { SagaIterator } from 'redux-saga';
 import { all, call, select } from 'redux-saga/effects';
+import { customAppIdFromManifestURL } from '../../manifests/custom-app-ids';
 import { deleteManifest } from '../../manifests/private';
 
 import { takeEveryWitness } from '../utils/sagas';
@@ -24,12 +25,9 @@ export function* uninstallAllInstances(
   }
 
   // delete private manifest if it's a custom app
-  const match = manifestURL.match(/^station-manifest:\/\/(\d+)$/);
-  if (match) {
-    const manifestId = Number(match[1]);
-    if (manifestId > 1000000) {
-      yield call(deleteManifest, Number(match[1]));
-    }
+  const customAppId = customAppIdFromManifestURL(manifestURL);
+  if (customAppId !== null) {
+    yield call(deleteManifest, customAppId);
   }
 }
 

@@ -202,3 +202,103 @@ describe('settings snapshot import (merge)', () => {
     expect(hashSnapshotData(buildSnapshotData(afterImport))).toBe(hashSnapshotData(imported));
   });
 });
+
+describe('custom apps in the snapshot', () => {
+  const customApp = (id: number, name: string, extra: any = {}) => ({
+    id,
+    name,
+    scope: `https://${name}.example/`,
+    icons: [{ src: `https://${name}.example/logo.png`, platform: 'browserx' }],
+    start_url: `https://${name}.example/`,
+    category: 'Miscellaneous',
+    theme_color: '#123456',
+    ...extra,
+  });
+  const intranet = customApp(1000001, 'intranet');
+  const wiki = customApp(1234567890, 'wiki');
+  const unused = customApp(1000002, 'unused');
+
+  const withCustomApps = (): LocalState => ({
+    ...machineA(),
+    applications: {
+      ...machineA().applications,
+      intranet: { applicationId: 'intranet', manifestURL: 'station-manifest://1000001' },
+      wiki: { applicationId: 'wiki', manifestURL: 'station-manifest://1234567890' },
+    },
+    customApps: [wiki, unused, { ...intranet, localOnly: 'x' } as any],
+  });
+
+  it('carries the definitions of the custom apps in use, and only those', () => {
+    const data = buildSnapshotData(withCustomApps());
+    expect(data.customApps).toEqual([intranet, wiki]);
+  });
+
+  it('is empty without custom apps, and keeps the previous hash then (no sync prompt after updating)', () => {
+    const data = buildSnapshotData(machineA());
+    expect(data.customApps).toEqual([]);
+    // the hash of this configuration before custom apps were synced
+    expect(hashSnapshotData(data)).toBe('51094417a0193123eb868d68c1d68133533cf78f');
+  });
+
+  it('changes the hash when a custom app definition changes', () => {
+    const state = withCustomApps();
+    const changed = { ...state, customApps: [customApp(1000001, 'intranet', { theme_color: '#000000' }), wiki] };
+    expect(hashSnapshotData(buildSnapshotData(changed))).not.toBe(hashSnapshotData(buildSnapshotData(state)));
+  });
+
+  it('round-trips through the snapshot file', () => {
+    const snapshot = createSnapshot(withCustomApps(), { exportedFrom: 'laptop', appVersion: '4.0' });
+    const parsed = parseSnapshot(JSON.stringify(snapshot));
+    expect(parsed.data.customApps).toEqual([intranet, wiki]);
+    expect(parsed.hash).toBe(snapshot.hash);
+  });
+
+  it('drops unsafe or invalid custom apps read from a file', () => {
+    const snapshot = createSnapshot(withCustomApps(), { exportedFrom: 'laptop', appVersion: '4.0' });
+    const tampered = {
+      ...snapshot,
+      data: {
+        ...snapshot.data,
+        customApps: [
+          ...snapshot.data.customApps,
+          customApp(1000003, 'evil', { start_url: 'file:///etc/passwd' }),
+          customApp(1000004, 'evil2', { icons: [{ src: 'javascript:alert(1)' }] }),
+          customApp(14, 'bundled-id'),
+          { id: 1000005 },
+          'garbage',
+        ],
+      },
+    };
+    expect(parseSnapshot(JSON.stringify(tampered)).data.customApps).toEqual([intranet, wiki]);
+    expect(parseSnapshot(JSON.stringify({ ...snapshot, data: { ...snapshot.data, customApps: 'x' } })).data.customApps)
+      .toEqual([]);
+  });
+
+  it('adds the custom apps to a computer that does not have them', () => {
+    const merged = mergeSnapshotIntoLocal({}, buildSnapshotData(withCustomApps()));
+    expect(merged.customApps).toEqual([intranet, wiki]);
+  });
+
+  it('keeps this computer\'s other custom apps, and renumbers one whose id the snapshot uses for another app', () => {
+    const localOnly = customApp(1000002, 'local-only');
+    const clash = customApp(1000001, 'clash'); // made here with the old sequential ids
+    const merged = mergeSnapshotIntoLocal(
+      { customApps: [clash, localOnly, { ...wiki, id: 1000009 }] },
+      buildSnapshotData(withCustomApps())
+    );
+    expect(merged.customApps.slice(0, 2)).toEqual([intranet, wiki]);
+    // the same definition as `wiki` under another id is a duplicate: dropped
+    expect(merged.customApps.map(app => app.name)).toEqual(['intranet', 'wiki', 'clash', 'local-only']);
+    const renumbered = merged.customApps[2];
+    expect(renumbered).toEqual({ ...clash, id: renumbered.id });
+    expect(renumbered.id).toBeGreaterThan(1000000);
+    expect([1000001, 1000002, 1000009, 1234567890]).not.toContain(renumbered.id);
+    expect(merged.customApps[3]).toEqual(localOnly);
+  });
+
+  it('round trip: a computer that imported custom apps hashes to the same value (no sync ping-pong)', () => {
+    const imported = buildSnapshotData(withCustomApps());
+    const merged = mergeSnapshotIntoLocal({ customApps: [customApp(1000001, 'clash')] }, imported);
+    expect(hashSnapshotData(buildSnapshotData(merged))).toBe(hashSnapshotData(imported));
+  });
+});

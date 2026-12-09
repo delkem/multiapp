@@ -100,6 +100,10 @@ class BxNotification {
       title: this.title,
       body: this.body,
       icon: this.icon,
+      // Lets the app replace or drop a notification that reuses the tag of an earlier one,
+      // as browsers do: https://notifications.spec.whatwg.org/#tag
+      tag: typeof this.tag === 'string' ? this.tag : '',
+      renotify: this.renotify === true,
     };
 
     console.log('>>>>>> New notification 1', (new Date()).toLocaleTimeString(), JSON.stringify(newNotification));

@@ -73,6 +73,10 @@ import { OSNotification } from '../services/services/os-notification/interface';
 
 const ms = require('ms');
 
+// How long a tagged notification is remembered: a repeat of it (same tag, same text)
+// within this window is dropped instead of popping up again.
+const TAGGED_NOTIFICATION_DEDUPE_MS = 2 * 60 * 1000;
+
 function* sagaSnooze(action: SetSnoozeDurationAction): SagaIterator {
   const { snooze }: DeprecatedSDKProvider = yield call(getProvider);
 
@@ -191,12 +195,33 @@ function* interceptNotificationEventsFromWebContents({ webcontentsId, tabId }: {
   if (!tab) return;
   const applicationId = getTabApplicationId(tab);
 
+  // Last notification seen for each tag in this webContents. Browsers replace a notification
+  // when a new one has the same tag, and only alert again if `renotify` is set. Some sites
+  // (mail, messaging) re-send the same tagged notification, which showed up as repeats.
+  const lastByTag = new Map<string, { notificationId: string, title: string, body: string, at: number }>();
+
   const newNotificationChannel = createWebContentsServiceObserverChannel(
     webcontentsId, 'addNotificationsObserver', 'onNewNotification', 'intercept-notif-open');
   yield takeEveryWitness(newNotificationChannel, function* handle(props: NewNotificationProps) {
     const isNotifEnabled = yield select(getNotificationsEnabled, applicationId);
     // disable notification if explicity choose it
     if (isNotifEnabled === false) return;
+
+    if (props.tag) {
+      const now = Date.now();
+      const previous = lastByTag.get(props.tag);
+      if (previous && now - previous.at < TAGGED_NOTIFICATION_DEDUPE_MS) {
+        const sameContent = previous.title === props.title && previous.body === props.body;
+        // Exact repeat of a notification still fresh: drop it, unless the site asked to alert again.
+        if (sameContent && !props.renotify) return;
+      }
+      if (previous) {
+        // Replace the earlier notification in the notification center, as a browser would.
+        yield put(removeNotificationFromNotificationCenter(previous.notificationId));
+        yield put(removeNotification(previous.notificationId));
+      }
+      lastByTag.set(props.tag, { notificationId: props.id, title: props.title, body: props.body, at: now });
+    }
     if (isNotifEnabled === undefined) {
       yield put(askEnableNotifications({
         applicationId,

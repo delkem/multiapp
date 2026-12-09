@@ -82,8 +82,13 @@ and it only accepts a home page, privacy policy and terms page on a website you 
 proven you own. `github.com` and `google.com` (including Google Docs links) can't be
 used, because you can't prove ownership of them.
 
-MultiApp's website lives in the `site/` folder of this repo and is published with
-GitHub Pages to <https://delkem.github.io/multiapp/>.
+Google does **not** accept a `github.io` address either. Even when it's verified in Search
+Console, the Trust and Safety team rejects it as "a third-party hosting platform where
+you can't verify that you own your subdomain". The site therefore uses a custom domain.
+
+MultiApp's website lives in the `site/` folder of this repo. GitHub Pages publishes it to
+<https://multiapp.mekled.com/>, a subdomain of `mekled.com`. The domain is registered at
+NameSecure, and its DNS is hosted at Cloudflare (NameSecure's nameservers point to Cloudflare).
 
 ### 1. Turn on GitHub Pages (once)
 
@@ -93,58 +98,70 @@ GitHub Pages to <https://delkem.github.io/multiapp/>.
    `site/` changes on `main`. To publish right away, open the **Actions** tab, pick
    **Website**, and click **Run workflow**.
 
-### 2. Prove you own `delkem.github.io` in Google Search Console
+### 2. Point `multiapp.mekled.com` at GitHub Pages
 
-Google's branding check asks whether you own the whole site, `https://delkem.github.io/`,
-not just the `/multiapp/` folder. Verifying `https://delkem.github.io/multiapp/` alone is
-**not** enough: Google answers "The website of your home page URL ... is not registered to
-you". To verify the whole site, the verification file has to be served from its root,
-which on GitHub Pages means a separate repo named after the site.
+DNS records go in **Cloudflare**, not NameSecure. NameSecure only holds the registration
+and the nameserver setting; DNS records added there are ignored.
 
-1. Create a **public** repo named exactly `delkem.github.io`
-   (<https://github.com/new>, tick "Add a README" so it isn't empty).
-2. In that repo, go to **Settings → Pages** and set **Source** to **Deploy from a branch**,
-   branch `main`, folder `/ (root)`.
-3. Go to <https://search.google.com/search-console>, add a property, choose **URL prefix**
-   and enter `https://delkem.github.io/` (nothing after the slash).
-4. Choose the **HTML file** method and download the file (named like `google1234abcd.html`).
-5. Upload that file, unchanged, to the root of the `delkem.github.io` repo
-   (**Add file → Upload files**) and commit.
-6. After a minute or two, check that `https://delkem.github.io/<file name>` loads, then
-   click **Verify** in Search Console.
+1. In <https://dash.cloudflare.com>, open **mekled.com → DNS → Records → Add record**:
+   - Type `CNAME`, Name `multiapp`, Target `delkem.github.io`
+   - Proxy status **DNS only** (grey cloud). GitHub can't issue the HTTPS certificate
+     behind Cloudflare's proxy.
+2. On <https://github.com/delkem/multiapp/settings/pages>, enter `multiapp.mekled.com`
+   under **Custom domain**, click **Save**, and once the DNS check passes, tick
+   **Enforce HTTPS**. The certificate can take up to an hour.
+3. Check that `https://multiapp.mekled.com/privacy.html` loads with the padlock.
 
-MultiApp's own pages stay in this repo's `site/` folder and keep their
-`https://delkem.github.io/multiapp/...` addresses. The `delkem.github.io` repo only holds
-the verification file (and a README).
+The custom domain is set in the repo's Pages settings, not with a `CNAME` file:
+sites deployed by GitHub Actions ignore that file.
 
-### 3. Update Branding in Google Cloud
+### 3. Verify `mekled.com` in Google Search Console
+
+Verify the **whole domain** as a **Domain** property, signed in with the Google account
+that is **Owner** of the Google Cloud project (**IAM & Admin → IAM**).
+
+1. Go to <https://search.google.com/search-console>, open the property menu at the top left,
+   and click **Add property → Add a website**.
+2. Choose **Domain** (not URL prefix) and enter `mekled.com`.
+3. Search Console shows a TXT record starting with `google-site-verification=`. Either let
+   it add the record to Cloudflare for you, or add it yourself in Cloudflare
+   (**DNS → Records → Add record**: Type `TXT`, Name `@`, Content the value).
+4. Click **Verify**. If the record isn't found yet, wait a few minutes and try again.
+
+Leave the TXT record in place: Google re-checks it from time to time.
+
+### 4. Update Branding in Google Cloud
 
 In Google Cloud Console → **Google Auth Platform → Branding**:
 
 | Field | Value |
 |---|---|
 | App name | `MultiApp` |
-| Application home page | `https://delkem.github.io/multiapp/` |
-| Application privacy policy link | `https://delkem.github.io/multiapp/privacy.html` |
-| Application terms of service link | `https://delkem.github.io/multiapp/terms.html` |
-| Authorized domains | `delkem.github.io` only (remove `github.com` and `google.com`) |
+| Application home page | `https://multiapp.mekled.com/` |
+| Application privacy policy link | `https://multiapp.mekled.com/privacy.html` |
+| Application terms of service link | `https://multiapp.mekled.com/terms.html` |
+| Authorized domains | `mekled.com` only (this covers its subdomains) |
 
 Don't upload a logo: a logo makes Google require a full app review.
 
-Save, then **wait 24 hours after verifying in Search Console** before re-submitting.
-Google checks ownership against its own records, which take about a day to update; a
-re-submission sent sooner fails with "is not registered to you" even when everything is
-set up correctly.
+Click **Save**, then go to **Verification Center** and submit for verification. In the
+questionnaire, answer **No** to "personal use only", "internal use only",
+"development/testing/staging only" and "Gmail SMTP plugin for WordPress".
 
-After 24 hours, click **View issues → I have fixed the issues → Proceed**. Google can take
-a few more days to re-check.
+If the Trust and Safety team emailed you about an earlier attempt, reply in that thread
+to confirm what you changed. Google can take a few days to re-check.
 
-### 4. Check the audience
+Refreshing the Branding page does **not** re-run the check. The issues panel shows the
+result of the *previous* attempt until you submit again.
+
+### 5. Check the audience
 
 Under **Audience**, the publishing status should be **In production**. In "Testing",
 only listed test users can sign in and sign-ins expire after 7 days.
 
-> Note: Google's acceptance of `github.io` addresses for branding verification varies.
-> If verification is refused because the domain isn't yours, the dependable fix is a
-> custom domain (for example `multiapp.app`) pointed at GitHub Pages and verified in
-> Search Console as a **Domain** property.
+### Leftovers from the `github.io` attempt
+
+The `delkem/delkem.github.io` repo and the `https://delkem.github.io/` and
+`https://delkem.github.io/multiapp/` Search Console properties are no longer needed for
+verification. They do no harm, so they can be left or removed. Old
+`https://delkem.github.io/multiapp/...` links redirect to `multiapp.mekled.com`.

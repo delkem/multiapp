@@ -24,7 +24,7 @@ import { getProvider } from '../plugins';
 import DeprecatedSDKProvider from '../plugins/SDKProvider';
 import { observer } from '../services/lib/helpers';
 import { NewNotificationProps } from '../services/services/tab-webcontents/interface';
-import { ATTACH_WEBCONTENTS_TO_TAB } from '../tab-webcontents/duck';
+import { NEW_WEBCONTENTS_ATTACHED_TO_TAB } from '../tab-webcontents/duck';
 import { getWebcontentsIdForTabId } from '../tab-webcontents/selectors';
 import { getTabApplicationId } from '../tabs/get';
 import { getTabById } from '../tabs/selectors';
@@ -72,6 +72,10 @@ import { RPC } from '../services/lib/types';
 import { OSNotification } from '../services/services/os-notification/interface';
 
 const ms = require('ms');
+
+// How long a tagged notification is remembered: a repeat of it (same tag, same text)
+// within this window is dropped instead of popping up again.
+const TAGGED_NOTIFICATION_DEDUPE_MS = 2 * 60 * 1000;
 
 function* sagaSnooze(action: SetSnoozeDurationAction): SagaIterator {
   const { snooze }: DeprecatedSDKProvider = yield call(getProvider);
@@ -191,12 +195,33 @@ function* interceptNotificationEventsFromWebContents({ webcontentsId, tabId }: {
   if (!tab) return;
   const applicationId = getTabApplicationId(tab);
 
+  // Last notification seen for each tag in this webContents. Browsers replace a notification
+  // when a new one has the same tag, and only alert again if `renotify` is set. Some sites
+  // (mail, messaging) re-send the same tagged notification, which showed up as repeats.
+  const lastByTag = new Map<string, { notificationId: string, title: string, body: string, at: number }>();
+
   const newNotificationChannel = createWebContentsServiceObserverChannel(
     webcontentsId, 'addNotificationsObserver', 'onNewNotification', 'intercept-notif-open');
   yield takeEveryWitness(newNotificationChannel, function* handle(props: NewNotificationProps) {
     const isNotifEnabled = yield select(getNotificationsEnabled, applicationId);
     // disable notification if explicity choose it
     if (isNotifEnabled === false) return;
+
+    if (props.tag) {
+      const now = Date.now();
+      const previous = lastByTag.get(props.tag);
+      if (previous && now - previous.at < TAGGED_NOTIFICATION_DEDUPE_MS) {
+        const sameContent = previous.title === props.title && previous.body === props.body;
+        // Exact repeat of a notification still fresh: drop it, unless the site asked to alert again.
+        if (sameContent && !props.renotify) return;
+      }
+      if (previous) {
+        // Replace the earlier notification in the notification center, as a browser would.
+        yield put(removeNotificationFromNotificationCenter(previous.notificationId));
+        yield put(removeNotification(previous.notificationId));
+      }
+      lastByTag.set(props.tag, { notificationId: props.id, title: props.title, body: props.body, at: now });
+    }
     if (isNotifEnabled === undefined) {
       yield put(askEnableNotifications({
         applicationId,
@@ -293,7 +318,10 @@ function* toggleAppNotifications({ applicationId }: { applicationId: string }): 
 
 export default function* main(): SagaIterator {
   yield all([
-    takeEveryWitness(ATTACH_WEBCONTENTS_TO_TAB, interceptNotificationEventsFromWebContents),
+    // ATTACH_WEBCONTENTS_TO_TAB fires on every `dom-ready` of the webview (each page load,
+    // reload or redirect), which used to stack one more notification observer each time,
+    // so a single web notification popped up once per page load. Subscribe once per webContents.
+    takeEveryWitness(NEW_WEBCONTENTS_ATTACHED_TO_TAB, interceptNotificationEventsFromWebContents),
     takeLatestWitness(SET_SNOOZE_DURATION, sagaSnooze),
     takeLatestWitness(RESET_SNOOZE_DURATION, sagaResetSnooze),
     takeEveryWithAck(NEW_NOTIFICATION, sagaNewNotification),

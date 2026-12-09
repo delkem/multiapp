@@ -170,6 +170,10 @@ export interface NewNotificationProps {
   title: string;
   body: string;
   icon: string;
+  /** The web Notification's `tag`: a later notification with the same tag replaces the earlier one. */
+  tag?: string;
+  /** The web Notification's `renotify`: alert again even when replacing a notification with the same tag. */
+  renotify?: boolean;
 }
 
 export interface TabWebContentsProperties {

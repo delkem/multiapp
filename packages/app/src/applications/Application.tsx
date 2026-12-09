@@ -401,10 +401,12 @@ class ApplicationImpl extends React.PureComponent {
     if (this.webView && this.webView.view) {
       const webview = this.webView.view;
 
+      // Register these once: `dom-ready` fires on every page load, and adding them
+      // inside it made every IPC message and navigation get handled once more per load.
+      webview.addEventListener('did-navigate-in-page', (e: any) => this.handleDidNavigateInPage(e));
+      webview.addEventListener('did-navigate', (e: any) => this.handleDidNavigate(e));
+      webview.addEventListener('ipc-message', (e: any) => this.handleIPCMessage(e));
       webview.addEventListener('dom-ready', () => {
-        webview.addEventListener('did-navigate-in-page', (e: any) => this.handleDidNavigateInPage(e));
-        webview.addEventListener('did-navigate', (e: any) => this.handleDidNavigate(e));
-        webview.addEventListener('ipc-message', (e: any) => this.handleIPCMessage(e));
         this.props.onWebcontentsAttached(webview.getWebContentsId());
       });
     }
